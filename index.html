@@ -317,7 +317,7 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
           </div>
         </div>
       </div>
-      <p class="caption" id="note">合成演示数据（配置高德免费 Key 运行 <code>node scripts/fetch_amap_poi.mjs</code> 即可一键替换为上海真实高德 POI 数据）</p>
+      <p class="caption" id="note">数据来源：高德开放平台 2026-12-21 实测，上海 6 个代表片区检索样本，非全域普查；正规康复为名称与类别初筛候选，资质需核验。</p>
       <p class="caption">图层数量按全样本统计。片区“清洗前”只合计康复与足浴推拿两类，其他无关点已排除。正规康复为名称与类别初筛候选，资质和实际服务需核验。<button class="link" data-dialog="auditDialog">查看清洗明细 ↗</button></p>
     </section>
     <aside aria-label="片区诊断">
@@ -774,8 +774,7 @@ function init() {
   if (live) {
     $('source').classList.add('live');
     put('sourceLabel', '高德开放平台实测数据');
-    put('note', data.sourceNote + ' · 更新于 ' + new Date(data.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}) + '（北京时间）' +
-      '。观察片区以外的点位也参与最近距离计算。未检索到不代表不存在。');
+    put('note','数据来源：高德开放平台 2026-12-21 实测，上海 6 个代表片区检索样本，非全域普查；正规康复为名称与类别初筛候选，资质需核验。');
   }
   put('metadata', data.sourceNote + (live ? ' · ' + data.fetchedAt + ' · 达到页数上限的关键词 ' +
     (data.queries || []).filter(q => q.possiblyTruncated).length + ' 个。' : '。所有点位与统计均为模拟，仅用于说明方法。'));
