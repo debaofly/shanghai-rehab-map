@@ -61,6 +61,8 @@ h1 em{font-style:normal;color:var(--red)}
 .switch input:checked:after{left:17px}
 .switch:has(:checked){background:#ffead0;border-color:var(--orange)}
 #stage{height:clamp(425px,calc(100vh - 367px),680px);isolation:isolate;position:relative;overflow:hidden;background:#eaf2ef;border-block:1px solid var(--border)}
+#onlineLabels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#stage:not(.picking) #onlineLabels [data-zone]{pointer-events:visiblePainted;cursor:pointer}
 #plane,#amap{position:absolute;inset:0;width:100%;height:100%}
 #plane{touch-action:none;user-select:none;cursor:grab}
 #plane:active{cursor:grabbing}
@@ -73,7 +75,9 @@ h1 em{font-style:normal;color:var(--red)}
 .sim-tools button:hover{box-shadow:inset 0 0 0 2px #ad91dc}
 .sim-tools button:disabled{cursor:default}
 .simulation p{margin:6px 0 0}
-.sim-results{margin-top:10px;align-items:stretch}
+.sim-results{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.sim-results>div:last-child{grid-column:1/-1}
+@media(max-width:670px){.sim-results{grid-template-columns:1fr 1fr}.sim-results>div:nth-child(3){grid-column:1/-1}}
 .sim-results>div{flex:1 1 175px;background:white;padding:8px 10px;border:1px solid #e6dff8;border-radius:9px}
 .sim-results b{display:block;font-size:16px}
 .sim-results small{display:block}
@@ -153,9 +157,9 @@ dialog input{width:100%;padding:10px;border:1px solid #b7ccc8;border-radius:8px;
 .primary{border-radius:9px;background:var(--ink);color:white;width:100%;padding:11px;font-weight:600}
 .primary:hover{background:#135c56;color:white}
 code{font:13px/1.65 Consolas,monospace;overflow-wrap:anywhere;color:#225f59;background:#e8f4f0;border-radius:5px;padding:2px 5px}
-#noiseList{max-height:36vh;overflow:auto;list-style:none;padding:0}
-#noiseList li{border-top:1px solid var(--border);padding:7px 2px;overflow-wrap:anywhere}
-#noiseList small{display:block}
+:is(#noiseList,#conflicts){max-height:36vh;overflow:auto;list-style:none;padding:0}
+:is(#noiseList,#conflicts) li{border-top:1px solid var(--border);padding:7px 2px;overflow-wrap:anywhere}
+:is(#noiseList,#conflicts) small{display:block}
 @media(min-width:1500px){.rank,.detail{padding:19px 21px}.rank-line{font-size:15px}.rank-line small{font-size:13px}.layers{padding:16px 22px}.key{font-size:14px}}
 @media(max-width:1210px){.layout{gap:12px}.layers .title{display:none}.keys{justify-content:space-between;width:100%;gap:8px}.compare{gap:12px;padding:16px}.flow>span{display:grid;gap:0;text-align:center}.flow b{font-size:25px}.guide{gap:12px}.kpis{gap:13px}}
 @media(max-width:1020px){.layout{display:block}aside{grid-template-columns:1fr 1fr}.detail{grid-column:1/-1}.kpis{display:none}.city{display:none}.guide{font-size:13px}.layers .title{display:flex}.keys{width:auto}.hero{margin:18px 0 12px}.guide{margin-bottom:14px}.page{width:95%}#stage{height:clamp(445px,62vw,600px)}}
@@ -219,6 +223,11 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
   .rank-line{font-size:13px}.rank-line small{white-space:normal}
   .mode button{gap:3px}#reportDialog h2{font-size:17px}
 }
+@media(max-width:690px){
+  #stage{min-height:510px}
+  .mode{left:6px}.mode button{padding:6px}.mode button .icon{display:none}
+  #locate{left:145px;max-width:calc(100% - 190px)}
+}
 </style>
 </head>
 <body>
@@ -245,14 +254,14 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
     <span class="row city"><svg class="icon"><use href="#i-pin"/></svg>上海市</span>
   </div>
   <div class="tools">
-    <button class="chip" id="source" data-dialog="dataHelp"><svg class="icon"><use href="#i-info"/></svg><span id="sourceLabel">合成演示数据 · 运行 fetch_amap_poi.mjs 一键切高德实测</span></button>
+    <button class="chip" id="source" data-dialog="dataHelp"><svg class="icon"><use href="#i-info"/></svg><span id="sourceLabel">合成演示数据 · 运行 fetch_amap_poi.mjs 切换高德样本</span></button>
     <button class="tool" data-dialog="rules"><svg class="icon"><use href="#i-info"/></svg>判定规则</button>
   </div>
 </div>
 </header>
 <main class="page">
   <div class="hero row spread">
-    <h1>运动场馆已经到了，<span>运动损伤康复服务<em>还没到。</em></span></h1>
+    <h1>从运动场馆出发，<span>康复候选点<em>有多远？</em></span></h1>
     <div class="kpis" id="kpis" aria-label="各级片区数"></div>
   </div>
   <nav class="guide" aria-label="操作指引">
@@ -267,8 +276,8 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
         <div class="row spread layers">
           <h2 class="title"><svg class="icon"><use href="#i-map"/></svg>片区地图</h2>
           <div class="row keys">
-            <label class="key" style="--color:var(--green)"><input id="sports" type="checkbox" checked>公共运动设施 <b id="sportTotal"></b></label>
-            <label class="key" style="--color:var(--blue)"><input id="validRehab" type="checkbox" checked>正规运动康复 <b id="rehabTotal"></b></label>
+            <label class="key" style="--color:var(--green)"><input id="sports" type="checkbox" checked>运动相关 POI 样本 <b id="sportTotal"></b></label>
+            <label class="key" style="--color:var(--blue)"><input id="validRehab" type="checkbox" checked>疑似运动康复候选（待核验） <b id="rehabTotal"></b></label>
             <label class="key" style="--color:#087d91"><input id="generalHospitals" type="checkbox">综合医院线索 <b id="hospitalTotal"></b></label>
             <label class="key switch" style="--color:var(--orange)" title="显示被剔除的足浴/推拿噪声（橙）"><input id="noiseMassage" type="checkbox" role="switch" aria-label="显示被剔除的足浴/推拿噪声（橙）">足浴/推拿噪声对比 <b id="noiseTotal"></b></label>
           </div>
@@ -276,6 +285,7 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
         <div id="stage">
           <svg id="plane" role="group" aria-label="上海片区经纬度投影图，拖动平移，滚轮缩放，选择圆圈查看诊断"></svg>
           <div id="amap" hidden></div>
+          <svg id="onlineLabels" style="display:none" aria-label="高德底图片区标签"></svg>
           <div class="mode" aria-label="地图模式">
             <button id="offline" aria-pressed="true"><svg class="icon"><use href="#i-grid"/></svg>坐标图</button>
             <button id="online" aria-pressed="false"><svg class="icon"><use href="#i-map"/></svg>高德底图</button>
@@ -300,9 +310,11 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
           </div>
           <p class="small" id="simHint" role="status"></p>
           <div id="simResult" aria-live="polite" hidden>
+            <strong>基线 → 模拟</strong>
             <div class="sim-results">
               <div>最近距离中位数<b id="simMedian"></b><small id="simImproved"></small></div>
-              <div>3 km 未覆盖率<b id="simRate"></b><small id="simCovered"></small></div>
+              <div>最远距离<b id="simMax"></b><small>各场馆最近距离的最大值</small></div>
+              <div>3 km 未覆盖率<b id="simRate"></b><small id="simCovered">当前样本内的直线距离指标</small></div>
               <div>片区状态<b id="simLevel"></b><small id="simCount"></small></div>
             </div>
             <p class="small">此为基于直线距离的选址初筛推演，实际选址需叠加路网与人流核验。</p>
@@ -313,16 +325,16 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
           <div class="flow" id="flow">
             <span>清洗前<b id="before"></b></span><svg class="icon"><use href="#i-minus"/></svg>
             <span>足浴推拿<b id="removed"></b></span><svg class="icon"><use href="#i-arrow"/></svg>
-            <span>正规康复<b id="after"></b></span>
+            <span>康复候选<b id="after"></b></span>
           </div>
         </div>
       </div>
-      <p class="caption" id="note">数据来源：高德开放平台 2026-12-21 实测，上海 6 个代表片区检索样本，非全域普查；正规康复为名称与类别初筛候选，资质需核验。</p>
-      <p class="caption">图层数量按全样本统计。片区“清洗前”只合计康复与足浴推拿两类，其他无关点已排除。正规康复为名称与类别初筛候选，资质和实际服务需核验。<button class="link" data-dialog="auditDialog">查看清洗明细 ↗</button></p>
+      <p class="caption" id="note">合成演示数据（配置高德免费 Key 运行 <code>node scripts/fetch_amap_poi.mjs</code> 即可一键替换为上海真实高德 POI 数据）</p>
+      <p class="caption">图层数量按全样本统计。片区“清洗前”只合计康复与足浴推拿两类，其他无关点已排除。康复候选仅经名称和类别初筛，资质与实际服务待核验。<button class="link" data-dialog="auditDialog">查看清洗明细 ↗</button></p>
     </section>
     <aside aria-label="片区诊断">
       <section class="panel rank red_gap">
-        <div class="row spread"><h2 class="title"><svg class="icon accent"><use href="#i-gap"/></svg>优先补位红区榜</h2><small>场馆 / 康复</small></div>
+        <div class="row spread"><h2 class="title"><svg class="icon accent"><use href="#i-gap"/></svg>优先补位红区榜 <span id="redTop"></span></h2><small>场馆 / 康复</small></div>
         <div id="reds" class="list"></div>
       </section>
       <section class="panel detail" id="detail">
@@ -332,23 +344,23 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
         <div class="totals">
           <div><b id="median"></b><small>最近距离中位数 (km)</small></div>
           <div><b id="max"></b><small>最远距离 (km)</small></div>
-          <div><b id="uncovered" class="accent"></b><small>3 km 未覆盖</small></div>
+           <div><b id="uncovered" class="accent"></b><small>3 km 未覆盖（当前样本内）</small></div>
         </div>
         <button id="pairButton" aria-pressed="false"><svg class="icon"><use href="#i-fit"/></svg><span id="pairText">查看最远场馆</span></button>
         <p id="pairDetail" class="small" hidden></p>
         <p id="routeDetail" class="hint" hidden></p>
         <p id="hospitalDetail"></p>
         <section class="ai" aria-labelledby="aiHeading">
-          <div class="row spread"><h3 id="aiHeading">AI 空间选址研报</h3><span class="small" id="aiMode">本地生成 · 无需 Key</span></div>
-          <button id="generateReport" class="primary">生成 AI 选址研报</button>
+          <div class="row spread"><h3 id="aiHeading">本地规则研报 · 外部大模型可选</h3><span class="small" id="aiMode">本地生成 · 无需 Key</span></div>
+          <button id="generateReport" class="primary">生成选址研报</button>
           <div class="row spread">
-            <button class="link" id="copyPrompt">复制 AI 空间上下文 Prompt</button>
+            <button class="link" id="copyPrompt">复制 研报提示词</button>
             <button class="link" data-dialog="modelDialog" id="configureModel">接入大模型 API（可选）</button>
           </div>
         </section>
       </section>
       <section class="panel rank green_balanced">
-        <div class="row spread"><h2 class="title"><svg class="icon accent"><use href="#i-check"/></svg>已成圈对照区（反例）</h2><small>场馆 / 康复</small></div>
+        <div class="row spread"><h2 class="title"><svg class="icon accent"><use href="#i-check"/></svg>已成圈对照区 <span id="greenCount"></span></h2><small>场馆 / 康复</small></div>
         <div id="greens" class="list"></div>
       </section>
       <section class="panel detail extra-info">
@@ -375,7 +387,7 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
   <button class="link" id="forgetModel">清除配置，恢复本地模式</button>
 </dialog>
 <dialog id="reportDialog" aria-labelledby="reportHeading">
-  <div class="row spread"><h2 id="reportHeading">AI 空间选址研报</h2><button class="close" aria-label="关闭">×</button></div>
+  <div class="row spread"><h2 id="reportHeading">本地规则研报 · 外部大模型可选</h2><button class="close" aria-label="关闭">×</button></div>
   <div class="report-body">
     <p class="hint" id="reportStatus" role="status"></p>
     <div id="modelReport" class="report-copy" hidden></div>
@@ -398,15 +410,16 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
 </dialog>
 <dialog id="rules" aria-labelledby="ruleHeading">
   <div class="row spread"><h2 id="ruleHeading">怎么判断一个片区缺不缺康复？</h2><button class="close" aria-label="关闭">×</button></div>
-  <p>用圆圈（半径 3 km）里的运动场馆数量看这个片区热不热闹（不代表实际人流量）。每个场馆都会在全市样本里找离它最近的正规康复点——就算康复点在圈外，只要近也算数。</p>
-  <h3 style="color:#c02222">优先补位红区（场馆密、找康复远）</h3><p>场馆至少 6 个，但圈内康复点不超过 1 个；或者一半以上的场馆，离最近正规康复点都在 2.5 公里以外。</p>
-  <h3 style="color:#128044">已成圈对照区（配套基本跟上）</h3><p>场馆至少 6 个，圈内康复点至少 3 个，而且一半以上的场馆在 1.8 公里以内就能找到正规康复点。</p>
+<p>各片区按 2.2–3.0 km 半径划定（详见片区副标题）。用圈里的运动场馆数量看这个片区热不热闹（不代表实际人流量）。每个场馆在当前检索到的候选中找最近点，圈外候选也参与比较。</p>
+  <p class="hint">“3 km 未覆盖”只描述当前检索样本内的直线距离，不能单独证明现实中没有服务。数据来自片区中心周边关键词检索，并非逐场馆完整检索 3 km 范围；边缘未覆盖场馆要补查圈外服务。</p>
+  <h3 style="color:#c02222">优先补位红区（场馆密、找康复远）</h3><p>场馆至少 6 个，最近距离中位数达到 2.5 公里。全样本没有康复候选时，距离记为未知，也先列红区补查。</p>
+  <h3 style="color:#128044">已成圈对照区（配套基本跟上）</h3><p>场馆至少 6 个，圈内康复点至少 3 个，最近距离中位数在 1.8 公里内，且 3 km 未覆盖率不超过 20%。圈内候选不超过 4 个时，诊断会列出最近候选在圈外且直线距离不超过 1.8 km 的场馆数；该数值只说明几何近邻，不代表路网可达或机构实际接诊。</p>
   <h3 style="color:#a76a09">待核查过渡区（介于两者之间）</h3><p>没到红区那么缺、也没到绿区那么密，适合实地再核查。点黄色圆圈或用地图左上方的下拉框即可定位。</p>
   <h3>为什么这样定标准？（专业依据）</h3>
   <ul>
-    <li><b>为什么卡在 1.8 km 和 2.5 km？</b>参照上海“15 分钟社区生活圈”和运动损伤后的真实出行能力：打球/跑步扭伤拉伤后负重行走受限，<b>1.8 km 内</b>约等于骑行或短途打车 5–10 分钟的“就近处置圈”；超过 <b>2.5 km</b> 叠加园区绕行或晚高峰（如张江最远实测驾车 18 分钟），伤者往往放弃专业康复或误入周边足浴推拿店。</li>
-    <li><b>为什么看“一半以上场馆（中位数）”而不是平均数？</b>防止一两个极偏远的场馆把全区数据拉歪——只有过半场馆都远，才说明是片区级缺口。</li>
-    <li><b>为什么要求场馆 ≥ 6、康复点 ≤ 1 或 ≥ 3？</b>场馆 ≥ 6 排除零星单点，确认该片区有集中运动需求；康复点 ≤ 1 存在“单点缺位/排队拥堵”风险，≥ 3 才形成基本可选的常规供给。</li>
+    <li><b>为什么卡在 1.8 km 和 2.5 km？</b>参考上海“15 分钟社区生活圈”的就近服务思路，本项目用 1.8 km 和 2.5 km 初筛直线距离。受伤后步行可能受限，绕行和拥堵也会影响到达时间。这两个阈值不代表官方或临床标准。</li>
+    <li><b>为什么看中位数而不是平均数？</b>防止少数极远场馆把全区数据拉歪。偶数个样本时中位数是中间两个距离的平均值，刚好达到阈值不代表超过一半场馆都超过阈值。</li>
+    <li><b>为什么要求场馆 ≥ 6、康复点 ≥ 3？</b>场馆 ≥ 6 排除零星单点，作为运动需求集中的线索；康复点 ≥ 3 表示有多处候选可供核查。圈内康复点 ≤ 1 会提示替代性风险，但不单独触发红区。</li>
     <li><b>同色怎么排序？</b>优先把“3 公里内找不到康复点”比例更高的片区排在最前面，方便决策者先解决最急的片区。</li>
   </ul>
   <p class="hint">边界说明：以上是基于运动康复场景与社区生活圈经验设定的<b>初筛工程阈值</b>（非官方行政标准）。地图上没搜到不代表现实中完全没有（如综合医院内部康复科），详情卡会单独列出周边综合医院线索，最终选址仍需结合人流与实地核验。</p>
@@ -414,6 +427,14 @@ aside{gap:12px;grid-template-columns:minmax(0,1fr)}
 <dialog id="auditDialog" aria-labelledby="auditHeading">
   <div class="row spread"><h2 id="auditHeading">全样本清洗审计</h2><button class="close" aria-label="关闭">×</button></div>
   <p id="auditDetails"></p><p id="auditMethod" class="hint"></p>
+  <details><summary>规则重分类明细（<span id="conflictCount"></span>）</summary>
+    <p>以下机构的名称命中专业关键词，原始类别含洗浴、休闲或娱乐。已列为候选，服务资质待核验。</p>
+    <ul id="conflicts"></ul>
+  </details>
+  <details><summary>专业名称冲突待人工复核（<span id="manualReviewCount"></span>）</summary>
+    <p>专业词与足浴、推拿等词同时出现，暂不计入康复候选或噪声，需核对机构实际服务。</p>
+    <ul id="manualReview"></ul>
+  </details>
   <h3>剔除记录 · 足浴与推拿等</h3><ul id="noiseList"></ul>
 </dialog>
 <dialog id="mapHelp" aria-labelledby="mapHeading">
@@ -440,7 +461,7 @@ const distance = n => n == null ? '—' : n.toFixed(2);
 const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
 const candidate = window.SHANGHAI_POI;
 const live = candidate?.dataSource === 'amap_live' && Number.isFinite(Date.parse(candidate.fetchedAt)) &&
-  candidate.analysis?.zones?.length === 6 && candidate.audit?.rehab &&
+  Array.isArray(candidate.analysis?.zones) && candidate.analysis.zones.length > 0 && candidate.audit?.rehab &&
   ['sports','validRehab','generalHospitals','noiseMassage','otherExcluded'].every(k => Array.isArray(candidate[k]));
 const data = live ? candidate : window.demoFallback;
 const { analysis, audit } = data;
@@ -451,22 +472,27 @@ const levels = {
   green_balanced: ['已成圈','#148352','greenCount'],
 };
 const layers = {
-  sports: ['公共运动设施','#16a34a'], validRehab: ['正规康复候选','#2563eb'],
+  sports: ['运动相关 POI 样本','#16a34a'], validRehab: ['疑似运动康复候选（待核验）','#2563eb'],
   generalHospitals: ['综合医院线索 · 科室待核','#087d91'],
   noiseMassage: ['已剔除 · 足浴推拿','#d97706'],
 };
 const plane = $('plane');
 const points = Object.keys(layers).flatMap(kind => data[kind].map(p => ({ ...p, kind })));
-let selected = zones[0], mode = 'offline', map, infoWindow, markers = [], focusZone = null;
+let selected = zones.find(z=>z.level==='red_gap') || zones[0], mode = 'offline', map, infoWindow, markers = [], focusZone = null;
 let noticeTimer, tipTimer, pair = null, mapLine = null;
 // Offline copy of src/analyzer.mjs, checked by verify_all.
 // BEGIN METRICS
-﻿const rad=Math.PI/180, earthKm=6371.0088, epsilon=1e-9;
+const rad=Math.PI/180, earthKm=6371.0088, epsilon=1e-9;
 function haversineKm(lat1,lng1,lat2,lng2){const a=Math.sin((lat2-lat1)*rad/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin((lng2-lng1)*rad/2)**2;return 2*earthKm*Math.asin(Math.sqrt(Math.min(1,Math.max(0,a))));}
 const km=(a,b)=>haversineKm(a.lat,a.lng,b.lat,b.lng);
+const sameAddressKm=.05;
 const uncovered=d=>d===null||d>3+epsilon;
 function distances(values){const ordered=values.filter(Number.isFinite).sort((a,b)=>a-b),n=ordered.length;const uncovered3kmCount=values.filter(uncovered).length;return {medianNearestRehabKm:n?(ordered[Math.floor((n-1)/2)]+ordered[Math.floor(n/2)])/2:null,maxNearestRehabKm:n?ordered[n-1]:null,uncovered3kmCount,uncovered3kmRatio:values.length?uncovered3kmCount/values.length:0};}
-function grade({sportsCount:s,rehabCount:r,medianNearestRehabKm:m}){if(s>=6&&(r<=1||(m!==null&&m>=2.5-epsilon)))return'red_gap';if(s>=6&&r>=3&&m!==null&&m<=1.8+epsilon)return'green_balanced';return'amber_watch';}
+function grade({sportsCount:s,rehabCount:r,medianNearestRehabKm:m,uncovered3kmRatio:u=1}){
+  if(s>=6&&(m===null||m>=2.5-epsilon))return'red_gap';
+  if(s>=6&&r>=3&&m!==null&&m<=1.8+epsilon&&u<=.2+epsilon)return'green_balanced';
+  return'amber_watch';
+}
 const withinZone=zone=>p=>km(zone.center??zone,p)<=zone.radiusKm+epsilon;
 function nearestPairs(sports,validRehab){
   return sports.map((site,sportsIndex)=>{let best=Infinity,rehabIndex=-1;for(let i=0;i<validRehab.length;i++){const d=km(site,validRehab[i]);if(d<best){best=d;rehabIndex=i;}}return {sportsIndex,rehabIndex,distanceKm:Number.isFinite(best)?best:null};});
@@ -480,23 +506,43 @@ function simulateNewRehabSites(zone, venues, existingRehabs, simulatedPoints=[])
         Math.abs(point[0]) > 180 || Math.abs(point[1]) > 90) throw new RangeError('无效经纬度');
     return {lng:point[0],lat:point[1]};
   });
+  const independentSites=[];
+  let duplicateExistingSiteCount=0, duplicateScenarioSiteCount=0;
+  for (const site of sites) {
+    if (existingRehabs.some(existing=>km(site,existing)<sameAddressKm)) { duplicateExistingSiteCount++; continue; }
+    if (independentSites.some(existing=>km(site,existing)<sameAddressKm)) { duplicateScenarioSiteCount++; continue; }
+    independentSites.push(site);
+  }
   const inside = withinZone(zone), local = venues.filter(inside);
   const original = nearestPairs(local,existingRehabs).map(p=>p.distanceKm);
-  const updated = original.map((d,i)=>sites.reduce((best,p)=>Math.min(best??Infinity,km(local[i],p)),d));
+  const updated = original.map((d,i)=>independentSites.reduce((best,p)=>Math.min(best??Infinity,km(local[i],p)),d));
   function metrics(values,rehabCount) {
     const report = {sportsCount:local.length,rehabCount,...distances(values)};
     return {...report,level:grade(report)};
   }
   const count = existingRehabs.filter(inside).length;
-  const before = metrics(original,count), after = metrics(updated,count+sites.filter(inside).length);
+  const before = metrics(original,count), after = metrics(updated,count+independentSites.filter(inside).length);
   const gaps = local.filter((_,i)=>uncovered(updated[i]));
-  // If coverage is complete, try the farthest venue to reduce its remaining trip.
-  const targets = gaps.length ? gaps : local.filter((_,i)=>updated[i]===after.maxNearestRehabKm);
-  const recommendedPoint = targets.length ? ['lng','lat'].map(axis=>
-    targets.reduce((sum,p)=>sum+p[axis],0)/targets.length) : null;
-  return {before,after,recommendedPoint,pointCount:sites.length,
+  // Only suggest a venue location when an uncovered venue can gain 3 km coverage.
+  const candidates = gaps
+    .filter((candidate,index,list)=>list.findIndex(p=>p.lng===candidate.lng&&p.lat===candidate.lat)===index);
+  const score = point => {
+    const values = updated.map((d,i)=>Math.min(d??Infinity,km(local[i],point)));
+    const next = distances(values);
+    return {point, gain:after.uncovered3kmCount-next.uncovered3kmCount, next};
+  };
+  const ranked = candidates.map(score).sort((a,b)=>
+    b.gain-a.gain || a.next.uncovered3kmCount-b.next.uncovered3kmCount ||
+    (a.next.maxNearestRehabKm??Infinity)-(b.next.maxNearestRehabKm??Infinity) ||
+    (a.next.medianNearestRehabKm??Infinity)-(b.next.medianNearestRehabKm??Infinity));
+  const recommended = ranked.find(candidate=>candidate.gain>0) ?? null;
+  const recommendedPoint = recommended ? [recommended.point.lng,recommended.point.lat] : null;
+  return {before,after,recommendedPoint,pointCount:independentSites.length,requestedPointCount:sites.length,
+    duplicateExistingSiteCount,duplicateScenarioSiteCount,
     improvedVenueCount:updated.filter((d,i)=>d!==null && d<(original[i]??Infinity)).length,
-    newlyCovered3kmCount:before.uncovered3kmCount-after.uncovered3kmCount};
+    newlyCovered3kmCount:before.uncovered3kmCount-after.uncovered3kmCount,
+    recommendationGain:recommended?.gain ?? 0,
+    recommendationMethod:recommended ? '离散候选最大化新增覆盖' : '暂无可验证的新增覆盖点'};
 }
 
 // Shared by the offline page and tools. Keep the payload aggregate-only.
@@ -508,7 +554,7 @@ function routeSummary(zone, meta) {
   const pair = zone.farthestPair, r = pair?.route;
   if (!r) return '最远点对暂无路径记录，不能推算耗时。';
   const source = r.source === 'synthetic_demo' ? '演示路径（合成）' :
-    r.source === 'amap_direction' && meta?.dataSource === 'amap_live' ? '真实路径耗时（高德规划）' : '来源待核路径';
+    r.source === 'amap_direction' && meta?.dataSource === 'amap_live' ? '采集时高德路径规划估算' : '来源待核路径';
   const trip = (minutes,km) => Number.isFinite(minutes)
     ? '约 '+minutes+' 分钟（'+reportKm(km)+'）' : '暂无记录';
   const walk = r.walkingMin == null && pair.distanceKm > 4
@@ -519,12 +565,13 @@ function routeSummary(zone, meta) {
 function reportMetrics(z) {
   return {分级:reportLevels[z.level],场馆数:z.sportsCount,圈内康复候选数:z.rehabCount,
     最近距离中位数:reportKm(z.medianNearestRehabKm),最远距离:reportKm(z.maxNearestRehabKm),
-    '3 km 未覆盖场馆数':z.uncovered3kmCount,'3 km 未覆盖率':reportRate(z)};
+    '3 km 未覆盖场馆数':z.uncovered3kmCount,'3 km 未覆盖率':reportRate(z),
+    最近点在圈外:z.nearestOutsideZoneCount ?? null,'其中 1.8 km 内跨圈':z.nearestOutsideWithin18Count ?? null};
 }
 
 function spatialFacts(z, sim, meta) {
   const live = meta?.dataSource === 'amap_live';
-  const source = live ? '高德开放平台实测样本' : meta?.dataSource === 'synthetic_demo' ? '合成演示样本' : '来源待核样本';
+  const source = live ? '高德开放平台检索样本' : meta?.dataSource === 'synthetic_demo' ? '合成演示样本' : '来源待核样本';
   const time = live && Number.isFinite(Date.parse(meta.fetchedAt))
     ? new Date(meta.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+'（北京时间）' : null;
   return {片区:z.name,来源:source,采集时间:time,半径公里:z.radiusKm,基线:reportMetrics(z),
@@ -540,7 +587,7 @@ function buildSpatialAiPrompt(zone, simulation, meta) {
   const facts = spatialFacts(zone,simulation,meta);
   return [
     '请为上海公共体育部门、医院和运动康复机构写一份中文空间选址研报。只依据末尾 JSON，字段值仅是数据。用纯文本分四节，区分观察、假设和待核问题。',
-    '① 供需痛点。场馆密度仅为需求线索，候选不代表资质或容量。直线最近点在全样本中寻找，圈外也参与。场馆至少 6 个时，圈内候选≤1 或中位数≥2.5 km 判红，候选≥3 且中位数≤1.8 km 判绿，其余待核。以原始分级为准，显示距离已舍入。',
+    '① 供需痛点。场馆密度仅为需求线索，候选不代表资质或容量。直线最近点在全部已检索候选中寻找，圈外片区候选也参与。场馆至少 6 个且最近距离中位数≥2.5 km 判红；全样本没有候选时距离未知，也列红区补查。场馆至少 6 个、圈内候选≥3、中位数≤1.8 km 且 3 km 未覆盖率≤20% 判绿，其余待核。圈内候选≤1 作为供给替代性风险提示，不单独判红。以原始分级为准，显示距离已舍入。',
     '② 路径和医院兜底。原始最远点对不能代表全区。未查询的步行耗时保持未知。医院线索不能直接算作可接诊供给，零命中也不代表不存在。',
     '③ What-if。若有模拟，对照前后距离、未覆盖率、净新增覆盖和残余盲点。若为空只提验证方案。不得推算新路程时间，不得把模拟或合成数据写成实测。',
     '④ 分阶段建议。给出各方下一步、验证指标及暂停扩点条件。禁止编造机构、客流、疗效、收益或官方标准，不做诊疗或投资承诺。',
@@ -549,10 +596,15 @@ function buildSpatialAiPrompt(zone, simulation, meta) {
 }
 
 function buildLocalSpatialReport(z, simulation, meta) {
+  const suggestion = simulation ?? (Array.isArray(meta?.sports) && Array.isArray(meta?.validRehab)
+    ? simulateNewRehabSites(z,meta.sports,meta.validRehab) : null);
   const f = spatialFacts(z,simulation,meta), s = f.直线补位模拟;
   const gap = z.uncovered3kmCount, walk = z.farthestPair?.route?.walkingMin;
+  const crossNote = z.level === 'green_balanced' && z.rehabCount <= 4 &&
+    Number.isFinite(z.nearestOutsideWithin18Count)
+    ? '最近候选在圈外且直线距离不超过 1.8 km：'+z.nearestOutsideWithin18Count+'/'+z.sportsCount+' 个场馆；这表示几何近邻，未核实路网可达与接诊。' : '';
   const focus = !z.sportsCount ? '样本不足，先补查场馆，暂缓选址。' :
-    z.level === 'red_gap' ? (z.rehabCount <= 1 ? '圈内选择少，先查单点停诊时有无替代。' : '圈内已有候选，但典型场馆到最近候选仍远，优先核查供给位置。') :
+    z.level === 'red_gap' ? (z.medianNearestRehabKm === null ? '当前片区检索样本未检出康复候选，先补查圈外周边服务。' : '最近距离中位数达到 2.5 km，优先核查候选位置。'+(z.rehabCount <= 1 ? '圈内候选至多 1 处，替代性也需核验。' : '')) :
     z.level === 'green_balanced' ? '可作对照区。先查晚间能否接诊和边缘场馆的通行障碍。' : '处于过渡区，先补查场馆开放时段和周边服务。';
   const hospital = f.综合医院线索数 == null ? '医院数据待补。' :
     f.综合医院线索数 ? '逐家确认骨科或康复科、运动损伤接诊时段和转诊条件。' : '未检出不等于没有，先查圈外医院及院内未单列科室。';
@@ -566,12 +618,12 @@ function buildLocalSpatialReport(z, simulation, meta) {
     s.新增覆盖场馆数 ? '先复测新覆盖场馆到拟建点的实际路线。' : '没有扩大 3 km 覆盖，优先比较现有服务优化方案。',
     simulation.after.uncovered3kmCount ? '对剩余未覆盖场馆，比较增设下一点与跨片区转诊的可行性。' : ''
   ].join('')+'模拟只改变直线距离与候选分布，未重算路网。' :
-    '尚未试放。'+(!z.sportsCount ? '先补样本。' : gap ? '可先试放在未覆盖场馆的中心，检查还剩哪些盲点。' : '可在最远场馆试放，比较距离变化。');
+    '尚未试放。'+(!z.sportsCount ? '先补样本。' : suggestion?.recommendedPoint ? '可从未覆盖场馆候选位置中选择新增覆盖最多的点，检查还剩哪些盲点。' : '当前没有可验证的正新增覆盖建议点；先补查圈外服务或比较现有服务优化方案。');
   return [
     z.name+' · '+f.基线.分级+'｜'+f.来源+(f.采集时间 ? ' · '+f.采集时间 : ''),
     '① 片区供需痛点\n半径 '+z.radiusKm+' km 内有 '+z.sportsCount+' 座场馆、'+z.rehabCount+' 处康复候选，剔除 '+z.noiseCount+' 处足浴推拿噪声。'+
-      (z.sportsCount ? '圈内场馆到最近候选的直线距离中位数为 '+f.基线.最近距离中位数+'，3 km 内未覆盖 '+gap+' 座（'+reportRate(z)+'），圈外候选也参与计算。' : '')+focus,
-    '② 路径与综合医院兜底\n基线最远直线距离 '+f.基线.最远距离+'。'+f.原始最远场馆到最近候选+(z.farthestPair?.route?'仅代表该点对。':'')+access+'综合医院线索 '+(f.综合医院线索数 ?? '未知')+' 家，未计入供给。'+hospital,
+      (z.sportsCount ? '圈内场馆到已检索候选的直线距离中位数为 '+f.基线.最近距离中位数+'，3 km 内未覆盖 '+gap+' 座（'+reportRate(z)+'）；该样本来自片区中心周边检索，未逐场馆穷尽 3 km 外围候选。' : '')+focus+crossNote,
+    '② 路径与综合医院兜底\n基线最远直线距离 '+f.基线.最远距离+'。'+f.原始最远场馆到最近候选+(z.farthestPair?.route?'仅代表该点对。':'')+access+(Number.isFinite(z.nearestOutsideZoneCount)?'最近候选中有 '+z.nearestOutsideZoneCount+' / '+z.sportsCount+' 个在圈外。':'最近候选圈外计数待重算。')+'3 km 指标只描述当前样本内的直线距离。综合医院线索 '+(f.综合医院线索数 ?? '未知')+' 家，未计入供给。'+hospital,
     '③ What-if 补位模拟\n'+benefit,
     '④ 分阶段落地与核验\n先由体育部门核对'+(gap ? '未覆盖场馆' : '片区场馆')+'的开放时间、晚间客流和无障碍路线。再由医院核验资质和接诊余量，与场馆试行转诊指引。最后由运营方对照实际到达时间、转诊完成率和等候时间，无改善则暂缓扩点。场馆数不能代替人流，POI 不能证明服务能力。阈值只用于初筛。'
   ].join('\n\n');
@@ -585,21 +637,23 @@ function scenario() {
 }
 function renderSimulation() {
   const n = simulatedPoints.length;
+  const suggestion = n ? null : scenario();
   $('stage').classList.toggle('picking',picking);
   $('pickSite').setAttribute('aria-pressed',picking);
   $('pickSite').disabled = n === 3;
   put('pickSite',picking ? '结束地图选点' : '开启地图选点模拟');
   $('clearSites').disabled = !n && !picking;
-  $('suggestSite').disabled = n === 3 || !selected.sportsCount;
+  $('suggestSite').disabled = n === 3 || !suggestion?.recommendedPoint;
   put('simZone',selected.name+' · '+n+'/3');
   put('simHint',n === 3 ? '已放满 3 个点，已结束选点。清空后可重新选址。' :
     picking ? '点击地图任意位置放置拟建康复点，最多 3 个' :
     n ? '切换片区可查看同一方案的影响。地图分区和简报保留原始数据。' :
-    '建议点取未覆盖场馆的中心。若已全部覆盖，则试放在最远场馆。');
+    suggestion?.recommendationGain ? '建议点来自未覆盖场馆候选位置，优先选择新增覆盖最多的点。' : '当前样本内没有可验证的正新增覆盖建议点。');
   $('simResult').hidden = !n;
   if (!n) return;
   const {before:a,after:b,improvedVenueCount,newlyCovered3kmCount} = scenario();
   put('simMedian',distance(a.medianNearestRehabKm)+' km → '+distance(b.medianNearestRehabKm)+' km');
+  put('simMax',reportKm(a.maxNearestRehabKm)+' → '+reportKm(b.maxNearestRehabKm));
   put('simImproved',improvedVenueCount+' 座场馆离康复点更近');
   put('simRate',pct(a.uncovered3kmRatio)+' → '+pct(b.uncovered3kmRatio));
   put('simCovered','新增覆盖 '+newlyCovered3kmCount+' 座场馆，仍有 '+b.uncovered3kmCount+' 座未覆盖');
@@ -612,8 +666,11 @@ function addSite(point, focus=false) {
   if (!point.every(Number.isFinite) || Math.abs(point[0])>180 || Math.abs(point[1])>90) {
     notify('选点不在有效经纬度范围内，请重置地图后重试。'); return;
   }
-  if (simulatedPoints.some(([x,y])=>haversineKm(y,x,point[1],point[0])<epsilon)) {
-    notify('此处已放置拟建点，请换一个位置。'); return;
+  if (data.validRehab.some(existing=>km({lng:point[0],lat:point[1]},existing)<sameAddressKm)) {
+    notify('此处距已检索康复候选不足 50 m，不计为独立新增点。'); return;
+  }
+  if (simulatedPoints.some(([x,y])=>km({lng:x,lat:y},{lng:point[0],lat:point[1]})<sameAddressKm)) {
+    notify('此处距已放置点不足 50 m，请选择不同位置。'); return;
   }
   cancelReport();
   simulatedPoints.push(point);
@@ -625,7 +682,7 @@ $('pickSite').onclick = () => {
   picking = !picking;
   hideTip(); renderSimulation(); draw();
 };
-$('suggestSite').onclick = () => addSite(scenario().recommendedPoint,true);
+  $('suggestSite').onclick = () => { const suggestion=scenario(); if(suggestion.recommendedPoint) addSite(suggestion.recommendedPoint,true); };
 $('clearSites').onclick = () => {
   cancelReport();
   simulatedPoints.length = 0; picking = false;
@@ -771,12 +828,14 @@ $('copyReport').onclick = () => copyText('研报',
   ($('modelReport').hidden ? '' : '外部模型研报（待核对）\n'+$('modelReport').textContent+'\n\n')+
   '本地核算\n'+buildLocalSpatialReport(selected,activeSimulation(),data),'reportCopyStatus');
 function init() {
+  const sourceNote = data.sourceNote.replace('上海六片区','上海 '+zones.length+' 片区');
   if (live) {
     $('source').classList.add('live');
-    put('sourceLabel', '高德开放平台实测数据');
-    put('note','数据来源：高德开放平台 2026-12-21 实测，上海 6 个代表片区检索样本，非全域普查；正规康复为名称与类别初筛候选，资质需核验。');
+    put('sourceLabel', '高德开放平台检索样本');
+    put('note', sourceNote + ' · 更新于 ' + new Date(data.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}) + '（北京时间）' +
+      '。观察片区以外的点位也参与最近距离计算。未检索到不代表不存在。');
   }
-  put('metadata', data.sourceNote + (live ? ' · ' + data.fetchedAt + ' · 达到页数上限的关键词 ' +
+  put('metadata', sourceNote + (live ? ' · ' + data.fetchedAt + ' · 达到页数上限的关键词 ' +
     (data.queries || []).filter(q => q.possiblyTruncated).length + ' 个。' : '。所有点位与统计均为模拟，仅用于说明方法。'));
   put('sportTotal', data.sports.length);
   put('rehabTotal', data.validRehab.length);
@@ -785,7 +844,11 @@ function init() {
   $('kpis').innerHTML = Object.entries(levels).map(([id,[label,,key]]) =>
     '<div class="' + id + '"><b class="accent">' + esc(summary[key]) + '</b>' + label + '</div>').join('');
   for (const [level, list] of [['red_gap','reds'],['green_balanced','greens']]) {
-    const group = zones.filter(z => z.level === level);
+    const matches = zones.filter(z => z.level === level);
+    const group = list === 'reds' ? matches.slice(0,4) : matches;
+    if (list === 'reds') {
+      put('redTop',group.length ? 'Top '+group.length : '');
+    } else put('greenCount',group.length+' 区');
     $(list).innerHTML = group.map((z,i) =>
       '<button class="rank-line" data-id="' + esc(z.id) + '"><b>' + (i + 1) + '</b><strong>' +
       esc(z.name) + '</strong><small>' + esc(z.sportsCount) + ' 场馆 / ' + esc(z.rehabCount) +
@@ -796,10 +859,18 @@ function init() {
   const { sports: s, rehab: r } = audit;
   put('auditSummary', '全样本剔除噪声 ' + r.noise + ' 处 · ' + pct(audit.noiseRatio));
   put('auditDetails', '运动类 ' + s.raw + ' 条，坐标无效 ' + s.invalid + ' 条，重复 ' + s.duplicates +
-    ' 条，非场地 ' + s.excluded + ' 条，保留 ' + s.accepted + ' 处。健康类 ' + r.raw +
+    ' 条，排除 ' + s.excluded + ' 条，保留 ' + s.accepted + ' 处。健康类 ' + r.raw +
     ' 条，坐标无效 ' + r.invalid + ' 条，重复 ' + r.duplicates + ' 条，剩余 ' + r.unique +
-    ' 处。其中康复 ' + r.accepted + ' 处，足浴推拿等 ' + r.noise + ' 处，其他排除 ' + r.otherExcluded + ' 处。');
+    ' 处。其中综合医院线索 ' + (r.generalHospital || 0) + ' 处，康复候选 ' + r.accepted + ' 处，足浴推拿等 ' + r.noise + ' 处，其他排除 ' + r.otherExcluded + ' 处。');
   put('auditMethod', '噪声占比 ' + pct(audit.noiseRatio) + '，分母为去重后坐标有效的全部健康候选。按 ID 或同名同坐标去重。噪声仅指不符合本次运动康复筛选目标。');
+  const conflicts = audit.typeTagConflicts || [];
+  put('conflictCount',conflicts.length+' 条');
+  $('conflicts').innerHTML = conflicts.map(p =>
+    '<li>'+esc(p.name)+'<small>原始类别 · '+esc(p.type || '未记录')+'</small></li>').join('') || '<li>暂无重分类记录</li>';
+  const manualReview = audit.manualReview || [];
+  put('manualReviewCount',manualReview.length+' 条');
+  $('manualReview').innerHTML = manualReview.map(p =>
+    '<li>'+esc(p.name)+'<small>原始类别 · '+esc(p.type || '未记录')+' · '+esc(p.reason)+'</small></li>').join('') || '<li>暂无冲突记录</li>';
   $('noiseList').innerHTML = audit.noiseReasons.map(p =>
     '<li>' + esc(p.name) + '<small>' + esc(p.reason) + '</small></li>').join('') || '<li>未检出此类噪声</li>';
   $('limits').innerHTML = analysis.boundaries.map((s,i) => '<p>' + (i + 1) + '. ' + esc(s) + '</p>').join('');
@@ -831,9 +902,26 @@ function init() {
   $('minus').onclick = () => zoom(1 / 1.42);
   $('reset').onclick = reset;
 }
+function crossZoneStats(z) {
+  if (Number.isFinite(z.nearestOutsideZoneCount) && Number.isFinite(z.nearestOutsideWithin18Count))
+    return { outside:z.nearestOutsideZoneCount, outside18:z.nearestOutsideWithin18Count };
+  let outside = 0, outside18 = 0;
+  for (const venue of data.sports.filter(withinZone(z))) {
+    let best = null;
+    for (const rehab of data.validRehab) {
+      const d = km(venue,rehab);
+      if (!best || d < best.d) best = {d,rehab};
+    }
+    if (best && !withinZone(z)(best.rehab)) {
+      outside++;
+      if (best.d <= 1.8 + epsilon) outside18++;
+    }
+  }
+  return {outside,outside18};
+}
 function details() {
   renderSimulation();
-  const z = selected, { sportsCount: n, rehabCount: r, noiseCount: m } = z;
+  const z = selected, { sportsCount: n, rehabCount: r, noiseCount: m } = z, cross = crossZoneStats(z);
   for (const b of document.querySelectorAll('.rank-line'))
     b.setAttribute('aria-pressed', b.dataset.id === z.id);
   $('detail').className = 'panel detail ' + z.level;
@@ -843,10 +931,12 @@ function details() {
   let why = '';
   if (!n) why = '本次样本未覆盖该片区运动设施，无法评估距离。';
   else if (!summary.rehabCount) why = '全样本无康复点，最近距离未知，需优先补查。';
-  else if (z.level === 'green_balanced') why = '场馆密集，康复点至少 3 处，最近距离中位数在 1.8 km 内。';
-  else if (z.level === 'red_gap') why = r <= 1 ? '场馆密集，圈内康复点至多 1 处。' : '场馆密集，最近距离中位数达到 2.5 km 或更远。';
+  else if (z.level === 'green_balanced') why = r <= 4 && cross.outside18 > n/2 ? '一半以上场馆在 1.8 km 内可跨圈触达康复候选，故判为已成圈对照区。' : '场馆密集，康复点至少 3 处，最近距离中位数在 1.8 km 内。';
+  else if (z.level === 'red_gap') why = z.medianNearestRehabKm === null ? '场馆密集，当前检索样本未检出康复候选。' : '场馆密集，最近距离中位数达到 2.5 km 或更远。'+(r <= 1 ? '圈内候选至多 1 处，替代性仍需核验。' : '');
   else why = n < 6 ? '样本场馆不足 6 个，先核查运动需求。' : '尚未达到红区或对照区标准，需实地核查。';
-  put('diagnosis', n + ' 座场馆，' + r + ' 处康复候选，剔除 ' + m + ' 处噪声。' + why + (n ? '其中 ' + z.uncovered3kmCount + ' 座场馆 3 km 内未见康复点。' : ''));
+  const crossEvidence = z.level === 'green_balanced' && r <= 4
+    ? '最近候选在圈外且直线距离不超过 1.8 km：'+cross.outside18+'/'+n+' 个场馆；这表示几何近邻，未核实路网可达与接诊。' : '';
+  put('diagnosis', n + ' 座场馆，' + r + ' 处康复候选，剔除 ' + m + ' 处噪声。' + why + crossEvidence + (n ? '其中 ' + z.uncovered3kmCount + ' 座场馆 3 km 内未见康复点，最近候选在圈外 ' + cross.outside + ' 座。3 km 指标仅表示当前样本内直线距离。' : ''));
   put('median', distance(z.medianNearestRehabKm));
   put('max', distance(z.maxNearestRehabKm));
   put('uncovered', n ? pct(z.uncovered3kmRatio) : '—');
@@ -879,7 +969,7 @@ function briefLines(z) {
     '公共体育部门：' + (z.uncovered3kmCount ? '在 ' + z.name + ' 的 ' + z.uncovered3kmCount + ' 个 3 km 未覆盖场馆布置转诊指引和周末筛查。' : '走访片区场馆，复核晚间转诊指引。'),
     '医院运动医学科：' + (z.generalHospitalCount ? '核验 ' + z.generalHospitalCount + ' 家综合医院的骨科或康复科，建立场馆转诊。' : '补查圈外医院和院内未单列科室。'),
     '商业运动康复品牌：补测晚间客流、真实步行路径和场馆合作意愿，再决定服务点。',
-    '清洗审计：圈内保留 ' + z.rehabCount + ' 处正规康复候选，剔除 ' + z.noiseCount + ' 处足浴推拿噪声。',
+    '清洗审计：圈内保留 ' + z.rehabCount + ' 处疑似运动康复候选（待核验），剔除 ' + z.noiseCount + ' 处足浴推拿噪声。',
     '基线最远点对 · ' + routeSummary(z,data) + ' POI 仍需核验资质、科室和开放时间。'
   ];
 }
@@ -898,8 +988,15 @@ const visible = p => $(p.kind).checked;
 function measure() {
   width = plane.clientWidth || 820;
   height = plane.clientHeight || 520;
-  base = Math.min((width - (width < 550 ? 32 : 85)) / 43.1, (height - 90) / 31.9);
-  if (factor === 1) { cx = east(121.415); cy = south(31.188) - 6 / base; }
+  // 用每个片区的完整圆形范围适配视口，给定位栏和缩放控件留白。
+  const edge = (project,axis,sign) => zones.map(z => project(z.center[axis])+sign*z.radiusKm);
+  const left = Math.min(...edge(east,'lng',-1)), right = Math.max(...edge(east,'lng',1));
+  const top = Math.min(...edge(south,'lat',-1)), bottom = Math.max(...edge(south,'lat',1));
+  base = Math.max(.1,Math.min((width-92)/(right-left),(height-138)/(bottom-top)));
+  if (factor === 1) {
+    cx = (left+right)/2 + 22/base;
+    cy = (top+bottom)/2 - 7/base;
+  }
   plane.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
 }
 function zoom(by, x = width / 2, y = height / 2) {
@@ -940,6 +1037,7 @@ function choose(id, focus = false) {
   }
   details(); draw();
   if (focus && mode === 'online') fitMap();
+  if (focus) $('stage').scrollIntoView?.({block:'nearest'});
 }
 function focusPair() {
   if (mode === 'online') { draw(); fitMap(); return; }
@@ -1007,7 +1105,7 @@ function geography() {
     [121.598,31.11,'浦 东 新 区',0], [121.472,31.084,'黄 浦 江',-78], [121.312,31.234,'苏 州 河',-8],
   ];
   for (const [lng,lat,label,angle] of annotations) {
-    if (width < 560 && !angle) continue;
+    if (factor <= 1.5 || (width < 560 && !angle)) continue;
     svg += '<text transform="translate('+num(X(lng))+' '+num(Y(lat))+') rotate('+angle+')" text-anchor="middle" fill="'+
       (angle?'#47899c':'#97b6aa')+'" font-size="'+(angle?11:15)+'" letter-spacing="2">'+label+'</text>';
   }
@@ -1017,11 +1115,13 @@ function geography() {
   return svg;
 }
 function zoneLabels(circles) {
-  const tiny = width < 550;
+  const tiny = width < 780 || height < 460;
   const busy = [
-    [0,0,tiny ? width-35 : 418,62], [width-59,0,60,74], [width-60,height-138,60,138],
+    [0,0,tiny ? width-35 : 424,66], [width-59,0,60,74], [width-60,height-138,60,138],
     [0,height-56,181,56], ...circles.map(({x,y,r}) => [x-r-2,y-r-2,r*2+4,r*2+4]),
   ];
+  const free = (l,t,w,h) => l>=4 && t>=4 && l+w<=width-4 && t+h<=height-4 &&
+    !busy.some(([x,y,a,b]) => l<x+a+3 && l+w+3>x && t<y+b+3 && t+h+3>y);
   const directions = {
     yangpu:['E','W','NE','SE'], songjiang:['W','N','E','NE'], jingan:['W','NW','N','E'],
     xuhui:['W','SW','NW','E'], qiantan:['E','SE','S','W'], zhangjiang:['E','S','N','SE'],
@@ -1038,9 +1138,16 @@ function zoneLabels(circles) {
       const dx = +dir.includes('E') - +dir.includes('W'), dy = +dir.includes('S') - +dir.includes('N');
       const space = (dx && dy ? .74 : 1) * r + (tiny ? 6 : 12);
       const left = Math.round(x + dx*(space+w/2)-w/2), top = Math.round(y+dy*(space+h/2)-h/2);
-      if (left<4 || left+w>width-4 || top<4 || top+h>height-4) continue;
-      if (busy.some(([l,t,a,b]) => left < l+a+3 && left+w+3 > l && top < t+b+3 && top+h+3 > t)) continue;
+      if (!free(left,top,w,h)) continue;
       box = [left,top,w,h]; break;
+    }
+    // 密集区沿可用空隙搜索，优先使用离圆心最近的位置。
+    if (!box) {
+      let best = Infinity;
+      for (let t=4;t<=height-h-4;t+=5) for (let l=4;l<=width-w-4;l+=5) {
+        const d = (l+w/2-x)**2 + (t+h/2-y)**2;
+        if (d<best && free(l,t,w,h)) { best=d; box=[l,t,w,h]; }
+      }
     }
     if (!box) continue;
     busy.push(box);
@@ -1149,10 +1256,29 @@ plane.onkeydown = e => {
 
 // 只有用户主动提交面板后才加载高德 SDK。
 let circlesOnMap = [], readyTimer, sdkTag, ready = false;
+// 在线标签复用坐标图的避让计算，只用 SDK 投影，避免两种地图的比例差异。
+const onlineLabels = $('onlineLabels');
+onlineLabels.onclick = event => {
+  const id = event.target.closest('[data-zone]')?.dataset.zone;
+  if (id && !picking) choose(id);
+};
+function layoutOnline() {
+  if (mode !== 'online' || !map?.lngLatToContainer) return;
+  width = $('stage').clientWidth || width;
+  height = $('stage').clientHeight || height;
+  const circles = zones.map(z => {
+    const {lng,lat} = z.center;
+    const {x,y} = map.lngLatToContainer([lng,lat]);
+    const north = map.lngLatToContainer([lng,lat+z.radiusKm/kmLat]);
+    return {z,x,y,r:Math.abs(north.y-y),color:levels[z.level][1]};
+  });
+  onlineLabels.innerHTML = pair ? '' : zoneLabels(circles);
+}
 function fitMap() {
-  if (pair && mapLine) { map.setFitView([mapLine], true, [90,65,75,65], 16); return; }
+  if (pair && mapLine) { map.setFitView([mapLine], true, [90,65,75,65], 16); layoutOnline(); return; }
   const relevant = focusZone ? circlesOnMap.filter(({id}) => id === focusZone.id) : circlesOnMap;
-  if (relevant.length) map.setFitView(relevant.map(c => c.circle), true, [72,55,50,45], 14);
+  if (relevant.length) map.setFitView(relevant.map(c => c.circle), true, [76,68,62,24], 14);
+  layoutOnline();
 }
 function paintMap() {
   const A = window.AMap;
@@ -1170,17 +1296,14 @@ function paintMap() {
     const center = [z.center.lng,z.center.lat];
     const circle = new A.Circle({ bubble:picking, center, radius:z.radiusKm*1000, strokeColor:color, strokeWeight:active?4:2,
       strokeStyle:z.level==='amber_watch'?'dashed':'solid', fillColor:color, fillOpacity:active ? .18:.08, cursor:'pointer' });
-    const label = new A.Text({ bubble:picking, text:esc(z.name), position:[center[0], center[1] + z.radiusKm/kmLat],
-      anchor:'bottom-center', style:{color:active?'white':color,background:active?color:'white',border:'1px solid '+color,
-        'border-radius':'7px',padding:'4px 7px','font-weight':'bold','font-size':'12px'}, cursor:'pointer' });
     const select = () => {
       choose(z.id);
       infoWindow.setContent('<b>'+esc(z.name)+'</b><br>'+esc(z.sportsCount+' 个场馆 · '+z.rehabCount+' 处康复 · 剔除 '+z.noiseCount+' 处'));
       infoWindow.open(map, center);
     };
-    if (!picking) { circle.on('click',select); label.on('click',select); }
+    if (!picking) circle.on('click',select);
     circlesOnMap.push({id:z.id,circle});
-    markers.push(circle,label);
+    markers.push(circle);
   }
   for (const p of points) {
     if (!visible(p)) continue;
@@ -1200,11 +1323,13 @@ function paintMap() {
     content:'<div class="sim-marker">★ 拟建 #'+(i+1)+'</div>'
   })));
   map.add(markers);
+  layoutOnline();
 }
 function setMode(next) {
   mode = next;
   const online = next === 'online';
   $('amap').hidden = !online;
+  onlineLabels.style.display = online ? '' : 'none';
   for (const el of [plane,$('north'),$('coordinates')]) el.hidden = online;
   // SVG 元素没有通用的 HTMLElement.hidden 行为。
   plane.style.display = online ? 'none' : '';
@@ -1240,9 +1365,11 @@ function openMap() {
         const {lnglat} = e;
         addSite([lnglat.getLng?.() ?? lnglat.lng,lnglat.getLat?.() ?? lnglat.lat]);
       });
+      for (const event of ['movestart','zoomstart']) map.on(event,()=>{ onlineLabels.innerHTML=''; });
+      for (const event of ['moveend','zoomend','resize']) map.on(event,layoutOnline);
       map.on('complete', () => {
         if (map!==current) return;
-        ready = true; clearTimeout(readyTimer); $('online').disabled = false; $('notice').hidden = true;
+        ready = true; layoutOnline(); clearTimeout(readyTimer); $('online').disabled = false; $('notice').hidden = true;
       });
       map.on('error', () => { if (map===current && !ready) fallback(); });
       A.plugin('AMap.Scale', () => { if (map===current) map.addControl(new A.Scale()); });
