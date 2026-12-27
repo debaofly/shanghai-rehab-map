@@ -403,4 +403,43 @@ await test('零密钥静态安全扫描与开源文档存在性检查', () => {
   }
 });
 
+await test('公开页合成数据边界与 OSS 治理文档校验', () => {
+  const requiredDocs = [
+    'CONTRIBUTING.md',
+    'SECURITY.md',
+    'MAINTAINERS.md',
+    '.github/workflows/ci.yml',
+    '.github/PULL_REQUEST_TEMPLATE.md',
+    '.github/ISSUE_TEMPLATE/bug_report.md',
+    '.github/ISSUE_TEMPLATE/feature_request.md',
+    '.github/ISSUE_TEMPLATE/config.yml',
+  ];
+  const hex32 = /(?<![a-f\d])[a-f\d]{32}(?![a-f\d])/i;
+  const secretAssign = /\b(?:AMAP_(?:WEB|JS|REST)?_?KEY|AMAP_JS_SECURITY_CODE|securityJsCode|(?:\w+_)?API_?KEY|access_token|client_secret)["']?\s*[:=]\s*["'\x60]?[a-z\d_.-]{10,}/i;
+  const tokenLike = /\bsk-[a-z\d_-]{16,}|\bBearer[ \t]+[a-z\d._-]{12,}/i;
+  for (const rel of requiredDocs) {
+    const fileUrl = new URL(rel, root);
+    assert.ok(existsSync(fileUrl), '缺少治理/CI 文件: ' + rel);
+    const content = readFileSync(fileUrl, 'utf8');
+    assert.ok(content.trim().length > 0, '文件为空: ' + rel);
+    assert.doesNotMatch(content, hex32, rel + ' 不应包含 32 位十六进制串');
+    assert.doesNotMatch(content, secretAssign, rel + ' 不应包含凭据赋值');
+    assert.doesNotMatch(content, tokenLike, rel + ' 不应包含令牌样串');
+  }
+
+  const rootIndexUrl = new URL('index.html', root);
+  if (existsSync(rootIndexUrl)) {
+    assert.equal(existsSync(new URL('data/shanghai_real.json', root)), false, '公开根目录不应保留 data/shanghai_real.json');
+    assert.equal(existsSync(new URL('data/shanghai_real.js', root)), false, '公开根目录不应保留 data/shanghai_real.js');
+    const rootHtml = readFileSync(rootIndexUrl, 'utf8');
+    const rootDemoScript = readFileSync(new URL('data/demo_synthetic.js', root), 'utf8');
+    assert.doesNotMatch(rootHtml, /shanghai_real\.js/, '公开根目录 index.html 不应引用 shanghai_real.js');
+    assert.match(rootHtml, /id="sourceLabel">合成演示数据/);
+    const ui = renderPage(rootHtml, rootDemoScript, 900, 510);
+    assert.equal(ui.get('source').classList.values.has('live'), false);
+    assert.doesNotMatch(ui.get('sourceLabel').textContent, /高德开放平台检索样本/);
+    assert.ok(ui.get('routeDetail').textContent.includes('演示路径'));
+  }
+});
+
 console.log((process.exitCode ? 'FAIL' : 'PASS') + ' ' + passed + '/' + total + ' · Node.js 合成样例离线验收');

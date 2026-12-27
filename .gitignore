@@ -1,6 +1,9 @@
 .env
 node_modules/
 *.log
+data/shanghai_real.json
+data/shanghai_real.js
+data/shanghai_real.*.tmp
 web/data/shanghai_real.json
 web/data/shanghai_real.js
 web/data/shanghai_real.*.tmp
@@ -10,4 +13,4 @@ rollback/
 scripts/build_docx.ps1
 scripts/record_demo_video.mjs
 docs/*
-!docs/RELEASE_v1.0.0.md
+!docs/RELEASE_*.md

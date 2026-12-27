@@ -2,6 +2,26 @@
 
 本项目变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格，版本号遵循语义化版本规范。
 
+## [1.0.1] - 2026-12-27
+
+### Added
+- 新增 GitHub Actions CI 工作流 `.github/workflows/ci.yml`（最小权限 `contents: read`，Node.js 20 与 22 矩阵自动运行 `verify_synthetic.mjs` 与 `verify_all.mjs`）。
+- 新增开源治理文档：[CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md)、[MAINTAINERS.md](MAINTAINERS.md)。
+- 新增 Issue 与 PR 模板：`.github/ISSUE_TEMPLATE/bug_report.md`、`.github/ISSUE_TEMPLATE/feature_request.md`、`.github/ISSUE_TEMPLATE/config.yml`、`.github/PULL_REQUEST_TEMPLATE.md`。
+- 新增 `docs/RELEASE_v1.0.1.md`（GitHub Release 发布说明）。
+- 在 `tests/verify_synthetic.mjs` 新增第 10 项校验（`9/9 → 10/10`），自动检查治理/CI 文件存在性、无凭据泄露，以及公开根目录 `index.html` 不引用真实快照且无 `data/shanghai_real.*` 残留。
+
+### Changed
+- **公开演示切换为纯合成数据**：移除根目录 `index.html` 中对 `data/shanghai_real.js` 的 `<script>` 引用，使 GitHub Pages 公开演示页直接加载 `data/demo_synthetic.js`（零 404 请求）；`web/index.html` 保持原状供本地配合按需抓取的实测快照使用。
+- 更新 `.gitignore`，补充忽略根目录 `data/shanghai_real.json`、`data/shanghai_real.js`、`data/shanghai_real.*.tmp`，并将放行规则扩展为 `!docs/RELEASE_*.md`。
+- 更新 `README.md`：添加 CI 与 MIT 徽章、明确公开页已切换为纯合成演示数据、补充治理文档与 `v1.0.1` 发布说明链接、测试计数更新为 `10/10`。
+
+### Removed
+- 从公开仓库移除根目录 `data/shanghai_real.json` 与 `data/shanghai_real.js`（真实高德 POI 快照仅保留在本地，不随公开仓库分发）。
+
+### Unchanged (Frozen Contest Baseline)
+- 严守竞赛材料冻结红线，历史 `2026-12-22 18:55:10` 冻结实测基线数字（全样本 `351 / 63 / 58 / 197 / 9`，浦东·张江 `51 / 4 / 1 / 38`、`3.02 km → 1.18 km`、`4.95 km → 2.95 km`、`51%（26 座）→ 0%`、新增覆盖 `26`、距离缩短 `32`、驾车 `18 分钟 / 6.84 km`）、业务源码 `src/*.mjs`、`web/index.html` 及合成样例数据 `demo_synthetic.*` 均**零改动**。
+
 ## [1.0.0] - 2026-12-27
 
 ### Added
