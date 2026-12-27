@@ -17,12 +17,15 @@
 - 更新 `README.md`：添加 CI 与 MIT 徽章、明确公开页已切换为纯合成演示数据、补充治理文档与 `v1.0.1` 发布说明链接、测试计数更新为 `10/10`。
 
 ### Removed
-- 从公开仓库移除根目录 `data/shanghai_real.json` 与 `data/shanghai_real.js`（真实高德 POI 快照仅保留在本地，不随公开仓库分发）。
+- 从公开仓库及 `main` 提交历史中彻底移除根目录 `data/shanghai_real.json` 与 `data/shanghai_real.js`（已执行历史重写与垃圾回收，当前分支、标签与源码归档不再包含上述文件；平台服务端缓存/历史 PR 差异边界见 [SECURITY.md](SECURITY.md)）。
+- 撤回并删除原 `v1.0.0` 标签、Release 及 `docs/RELEASE_v1.0.0.md`（因其历史指向重写前含 `data/shanghai_real.*` 的提交）。
 
 ### Unchanged (Frozen Contest Baseline)
 - 严守竞赛材料冻结红线，历史 `2026-12-22 18:55:10` 冻结实测基线数字（全样本 `351 / 63 / 58 / 197 / 9`，浦东·张江 `51 / 4 / 1 / 38`、`3.02 km → 1.18 km`、`4.95 km → 2.95 km`、`51%（26 座）→ 0%`、新增覆盖 `26`、距离缩短 `32`、驾车 `18 分钟 / 6.84 km`）、业务源码 `src/*.mjs`、`web/index.html` 及合成样例数据 `demo_synthetic.*` 均**零改动**。
 
-## [1.0.0] - 2026-12-27
+## [1.0.0] - 2026-12-27 (已撤回退役)
+
+> 说明：原 `v1.0.0` 标签、Release 与 `docs/RELEASE_v1.0.0.md` 已于 `2026-12-27` 撤回删除，以避免公开引用仍可下载的历史 `data/shanghai_real.*`；相关合规与工程内容已由 `v1.0.1` 承接。
 
 ### Added
 - 新增根目录 [MIT License](LICENSE)（`Copyright (c) 2026 Zichen Yang`）。

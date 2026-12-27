@@ -7,7 +7,7 @@
 
 ## 在线体验与仓库结构
 
-- **在线体验（纯合成演示数据）：** [https://debaofly.github.io/shanghai-rehab-map/](https://debaofly.github.io/shanghai-rehab-map/)（GitHub Pages 公开部署，由仓库根目录 `index.html` 与 `data/demo_synthetic.js` 提供；自 `v1.0.1` 起已切换为**纯合成演示数据**，真实高德 POI 快照仅保留在本地，不随公开仓库或公开网页托管）。离线坐标图开箱即用，亦可在页面地图控件中填写个人高德 JS API Key 切换高德真底图。
+- **在线体验（纯合成演示数据）：** [https://debaofly.github.io/shanghai-rehab-map/](https://debaofly.github.io/shanghai-rehab-map/)（GitHub Pages 公开部署，由仓库根目录 `index.html` 与 `data/demo_synthetic.js` 提供；自 `v1.0.1` 起已切换为**纯合成演示数据**，并已重写公开分支历史及撤回旧 `v1.0.0` 标签/Release，使当前分支、标签、公开页面与源码归档不再包含 `data/shanghai_real.*`。有关历史改写的平台边界说明见 [SECURITY.md](SECURITY.md)）。离线坐标图开箱即用，亦可在页面地图控件中填写个人高德 JS API Key 切换高德真底图。
 - **本地体验：** 克隆或下载仓库后，直接打开根目录 `index.html` 或 `web/index.html` 即可体验合成样例版（无需安装依赖、运行服务端或填写 Key）。如需在本地加载自己的高德实测快照，请按下方说明在本地运行 `node scripts/fetch_amap_poi.mjs` 生成被 `.gitignore` 忽略的 `web/data/shanghai_real.*`。
 
 ### 目录说明
@@ -28,8 +28,7 @@
 │   ├── workflows/ci.yml        # GitHub Actions CI（Node.js 20 / 22）
 │   ├── ISSUE_TEMPLATE/         # Bug / Feature Issue 模板
 │   └── PULL_REQUEST_TEMPLATE.md
-├── docs/RELEASE_v1.0.0.md      # v1.0.0 发布说明
-├── docs/RELEASE_v1.0.1.md      # v1.0.1 发布说明
+├── docs/RELEASE_v1.0.1.md      # v1.0.1 发布说明（原 v1.0.0 已撤回退役）
 ├── CHANGELOG.md                # 版本更新日志
 ├── CONTRIBUTING.md             # 贡献指南
 ├── SECURITY.md                 # 安全政策与私密上报渠道
@@ -38,9 +37,9 @@
 └── .env.example                # 本地环境变量模板（.env 已忽略）
 ```
 
-## 历史冻结实测基线（2026-12-22 18:55:10，真实快照仅留本地）
+## 历史冻结实测基线（2026-12-22 18:55:10，已从公开分支历史清除）
 
-> 说明：以下数字记录自 `2026-12-22 18:55:10` 本地冻结实测基线，未作修改。出于第三方数据合规与开源边界考虑，自 `v1.0.1` 起公开仓库与 GitHub Pages 仅托管合成演示数据（`demo_synthetic.*`），不再分发 `shanghai_real.*`。
+> 说明：以下数字记录自 `2026-12-22 18:55:10` 本地冻结实测基线，未作修改。出于第三方数据合规与开源边界考虑，公开仓库与 GitHub Pages 现仅托管合成演示数据（`demo_synthetic.*`）；`2026-12-27` 已对 `main` 执行历史重写并删除旧 `v1.0.0` 标签与 Release，当前分支、标签与源码归档不再包含 `shanghai_real.*`（但按 GitHub 机制，历史改写不能保证清除既有第三方下载、外部缓存或平台保留的历史 PR 差异引用，详见 [SECURITY.md](SECURITY.md)）。
 
 2026-12-22 18:55:10 高德开放平台实测覆盖上海 6 个代表片区，保留 **351 处运动相关 POI 样本、63 处疑似运动康复候选（待核验）、58 家综合医院线索**，剔除 **197 处足浴推拿噪声**，并记录 **9 条**名称强规则纠偏结果。浦东·张江样本为 51 处场馆、4 处疑似运动康复候选（待核验）、1 家综合医院线索和 38 处噪声。这 4 处候选包含曙光医院东院的康复医学科和骨科两个院内科室（各有独立点位）；医院主体单列为综合医院线索，不计入康复候选。最近距离中位数为 3.02 km，最远为 4.95 km；采集时高德路径规划估算最远点对驾车 18 分钟、6.84 km。另有 5 处已成圈对照区。
 
@@ -117,7 +116,8 @@ node scripts/fetch_amap_poi.mjs
 
 - [更新日志 CHANGELOG.md](CHANGELOG.md)
 - [v1.0.1 Release 发布说明](docs/RELEASE_v1.0.1.md)
-- [v1.0.0 Release 发布说明](docs/RELEASE_v1.0.0.md)
+
+（原 `v1.0.0` 标签与 Release 因历史包含 `data/shanghai_real.*` 已于 `2026-12-27` 撤回退役。）
 
 ## 开源协议
 
