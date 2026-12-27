@@ -1,19 +1,39 @@
-# 运动场馆到了，运动康复还没到
+﻿# 运动场馆到了，运动康复还没到
 
 上海运动损伤康复服务空间缺口诊断台。项目用高德 POI 初筛运动设施、专业运动康复候选和易混淆结果，再以空间距离识别值得进一步调查的片区。它提供可交互地图、清洗审计、片区对照和模拟补位选址推演。
 
-## 在线体验与本地打开
+## 在线体验与仓库结构
 
-- **在线体验：** https://debaofly.github.io/shanghai-rehab-map/
-- **本地体验：** 下载或解压项目后，直接打开根目录 `index.html`。离线坐标图开箱即用，无需安装依赖、运行服务端或填写 Key。需要高德在线底图时，可在页面地图控件中自行填写个人高德 JS API Key。
+- **在线体验：** [https://debaofly.github.io/shanghai-rehab-map/](https://debaofly.github.io/shanghai-rehab-map/)（GitHub Pages 公开部署，由仓库根目录 `index.html` 与 `data/` 提供，保持 `2026-12-22 18:55:10` 核验快照不变）。离线坐标图开箱即用，亦可在页面地图控件中填写个人高德 JS API Key 切换高德真底图。
+- **本地体验：** 克隆或下载仓库后，直接打开 `web/index.html` 即可体验合成样例版（无需安装依赖、运行服务端或填写 Key）；需要查看已部署的实测静态页，也可直接访问上方在线链接。需要高德在线底图时，可在页面地图控件中自行填写个人高德 JS API Key。
+
+### 同仓目录说明
+
+```text
+.
+├── index.html                  # GitHub Pages 公开演示页（保持原状，不动）
+├── data/                       # 公开演示页数据目录（保持原状，不动）
+├── src/                        # 核心清洗、分析与智能体工具源码
+├── tests/                      # 离线验收测试（含合成样例独立测试）
+├── scripts/
+│   ├── build_demo.mjs          # 生成合成演示数据
+│   └── fetch_amap_poi.mjs      # 可选：用个人 Key 在本地重新抓取高德 POI
+├── web/
+│   ├── index.html              # 源码对应前端页面
+│   └── data/demo_synthetic.*   # 合成演示样例（本地抓取的 shanghai_real.* 被忽略）
+├── docs/RELEASE_v1.0.0.md      # v1.0.0 发布说明
+├── CHANGELOG.md                # 版本更新日志
+├── LICENSE                     # MIT 开源协议
+└── .env.example                # 本地环境变量模板（.env 已忽略）
+```
 
 ## 实测与空间推演
 
-2026-12-21 19:29:33 高德开放平台实测覆盖上海 6 个代表片区，保留 **347 处公共运动设施、58 处正规运动康复候选、23 家综合医院线索**，剔除 **198 处足浴推拿噪声**，并纠偏 **9 家**平台大类误标机构。浦东·张江样本为 51 处场馆、4 处康复候选、0 家综合医院线索和 39 处噪声。最近康复距离中位数为 3.05 km，最远为 4.92 km，最远场馆驾车实测 18 分钟、6.85 km。另有 5 处已成圈对照区。
+2026-12-22 18:55:10 高德开放平台实测覆盖上海 6 个代表片区，保留 **351 处运动相关 POI 样本、63 处疑似运动康复候选（待核验）、58 家综合医院线索**，剔除 **197 处足浴推拿噪声**，并记录 **9 条**名称强规则纠偏结果。浦东·张江样本为 51 处场馆、4 处疑似运动康复候选（待核验）、1 家综合医院线索和 38 处噪声。这 4 处候选包含曙光医院东院的康复医学科和骨科两个院内科室（各有独立点位）；医院主体单列为综合医院线索，不计入康复候选。最近距离中位数为 3.02 km，最远为 4.95 km；采集时高德路径规划估算最远点对驾车 18 分钟、6.84 km。另有 5 处已成圈对照区。
 
-张江一键试放 1 个建议康复点后，最近距离中位数由 3.05 km 降至 1.27 km，最远距离由 4.92 km 降至 3.40 km，3 km 未覆盖率由 53%（27 座）降至 2%（1 座）；新增覆盖 26 座场馆，32 座场馆距离缩短，片区转为已成圈对照区。推演使用直线距离初筛，实际选址仍需核对路网、人流、机构资质和现场条件。
+张江一键试放 1 个建议康复点后，最近距离中位数由 3.02 km 降至 1.18 km，最远距离由 4.95 km 降至 2.95 km，3 km 未覆盖率由 51%（26 座）降至 0%；新增覆盖 26 座场馆，32 座场馆距离缩短，其中 26 座进入 3 公里以内，片区转为已成圈对照区。推演使用直线距离初筛，实际选址仍需核对路网、人流、机构资质和现场条件。
 
-以上数据是 6 个片区的检索样本，不代表上海全域普查。候选分类不等于资质认证，地图 POI 数量也不代表接诊能力或服务质量。
+以上是本轮于 2026-12-22 18:55:10 重新抓取并同步后的 6 个真实检索片区样本，不代表上海全域普查；POI 按片区中心周边检索，未逐场馆穷尽 3 km 外围，边缘未覆盖点仍需补查圈外服务。十二区压力场景是合成演示，不是十二个真实落地区。候选分类不等于资质认证，POI 数量不代表接诊能力或服务质量。
 
 ## AI 空间选址研报
 
@@ -32,7 +52,8 @@
 ```js
 import { readFileSync } from 'node:fs';
 import { executeSpatialTool } from './src/agent_tools.mjs';
-const dataset = JSON.parse(readFileSync('web/data/shanghai_real.json', 'utf8'));
+// 干净克隆默认使用合成演示数据；本地运行 fetch_amap_poi.mjs 后可替换为 web/data/shanghai_real.json
+const dataset = JSON.parse(readFileSync('web/data/demo_synthetic.json', 'utf8'));
 const call = (name, args) => executeSpatialTool(name, args, dataset);
 const { zones } = call('list_priority_gaps', { level: 'red_gap', limit: 1 });
 const zoneId = zones[0].id;
@@ -51,10 +72,15 @@ console.log(report, result.report);
 在项目根目录运行：
 
 ```powershell
+# 1. 合成样例离线验收（无需真实高德快照与 API Key，适合干净克隆/CI 直接运行）
+node tests/verify_synthetic.mjs
+
+# 2. 全量离线验收（本地含 web/data/shanghai_real.json 时跑 21/21；缺失该忽略文件时自动回退合成样例验收）
 node tests/verify_all.mjs
 ```
 
-本地实测 **PASS 11/11**。原有 8 项保留，新增 09 研报与无 Key 降级、10 工具 Schema 与执行、11 指定目录及 README 的凭据模式扫描。第 11 项只用正则检测，不打开 `.env`，不能据此证明任意秘密均不存在。地图 SDK、模型接口和剪贴板采用离线替身，真实鉴权、线上调用和像素级布局另需实机验证。
+- `node tests/verify_synthetic.mjs` 实测 **PASS 9/9**：仅读取 `web/data/demo_synthetic.*` 与 `web/index.html`，覆盖快照同步、清洗去重、空间边界、距离复算、红区多点试放、界面渲染与 XSS 转义、本地研报降级、MCP/Function Calling Schema 与执行闭环、零密钥静态安全扫描及开源文档存在性检查。
+- `node tests/verify_all.mjs` 在含本地真实快照的环境中实测 **PASS 21/21**：覆盖清洗分类、空间分级边界、离散推荐点、研报降级、工具 Schema 与执行、指定目录及 README 的凭据模式扫描。扫描只用正则检测，不打开 `.env`，不能据此证明任意秘密均不存在。地图 SDK、模型接口和剪贴板采用离线替身，真实鉴权、线上调用和像素级布局另需实机验证。
 
 ## 自行采集高德 POI
 
@@ -64,5 +90,15 @@ node tests/verify_all.mjs
 node scripts/fetch_amap_poi.mjs
 ```
 
-`.env` 是本地凭据文件，不要提交到仓库或分享。高德权限、配额和数据使用要求以平台当前规则为准。
+运行后将在本地生成被 `.gitignore` 忽略的 `web/data/shanghai_real.json` 与 `web/data/shanghai_real.js`。`.env` 是本地凭据文件，不要提交到仓库或分享。高德权限、配额和数据使用要求以平台当前规则为准。
 
+## 版本记录与发布
+
+- [更新日志 CHANGELOG.md](CHANGELOG.md)
+- [v1.0.0 Release 发布说明](docs/RELEASE_v1.0.0.md)
+
+本次 `v1.0.0` 采用同仓共存方式保留根目录 `index.html` 与 `data/` 公开演示页不变，仅补齐开源协议、README 对齐、合成样例独立测试、更新日志与发布说明，**未修改任何已提交竞赛材料及 `2026-12-22 18:55:10` 快照数字**。
+
+## 开源协议
+
+本项目代码采用 [MIT License](LICENSE) 开源（Copyright (c) 2026 Zichen Yang）。第三方高德开放平台接口及地图数据仍须遵守高德开放平台现行服务条款与使用授权。

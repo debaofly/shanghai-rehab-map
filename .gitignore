@@ -1,0 +1,13 @@
+.env
+node_modules/
+*.log
+web/data/shanghai_real.json
+web/data/shanghai_real.js
+web/data/shanghai_real.*.tmp
+BlindReview-1222/
+release/
+rollback/
+scripts/build_docx.ps1
+scripts/record_demo_video.mjs
+docs/*
+!docs/RELEASE_v1.0.0.md
