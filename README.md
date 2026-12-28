@@ -5,6 +5,14 @@
 
 上海运动损伤康复服务空间缺口诊断台。项目用高德 POI 初筛运动设施、专业运动康复候选和易混淆结果，再以空间距离识别值得进一步调查的片区。它提供可交互地图、清洗审计、片区对照和模拟补位选址推演。
 
+## 谁能用、解决什么
+
+面向运动康复机构选址、社区体育与康复资源规划、以及做空间数据分析的开发者：用 POI 初筛 + 空间距离，快速找出「有运动场馆、却缺专业康复服务」的片区，并模拟补位效果。核心清洗与分析逻辑在 `src/`，可作为独立模块复用到其他城市与服务类型。
+
+**30 秒复现（无需 Key、无需安装）：** 打开在线演示页即可体验合成样例；克隆仓库后直接打开 `index.html` 也可离线运行。验收：`node tests/verify_synthetic.mjs`（PASS 10/10）。
+
+维护者：Zichen Yang（@debaofly），Primary maintainer。
+
 ## 在线体验与仓库结构
 
 - **在线体验（纯合成演示数据）：** [https://debaofly.github.io/shanghai-rehab-map/](https://debaofly.github.io/shanghai-rehab-map/)（GitHub Pages 公开部署，由仓库根目录 `index.html` 与 `data/demo_synthetic.js` 提供；自 `v1.0.1` 起已切换为**纯合成演示数据**，并已重写公开分支历史及撤回旧 `v1.0.0` 标签/Release，使当前分支、标签、公开页面与源码归档不再包含 `data/shanghai_real.*`。有关历史改写的平台边界说明见 [SECURITY.md](SECURITY.md)）。离线坐标图开箱即用，亦可在页面地图控件中填写个人高德 JS API Key 切换高德真底图。
